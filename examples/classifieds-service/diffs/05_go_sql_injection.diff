@@ -1,0 +1,13 @@
+diff --git a/go-api/handlers/search.go b/go-api/handlers/search.go
+index abcdef0..1234567 100644
+--- a/go-api/handlers/search.go
++++ b/go-api/handlers/search.go
+@@ -0,0 +1,9 @@
++package handlers
++
++import "fmt"
++
++func Search(q string) string {
++	return fmt.Sprintf("SELECT id FROM listings WHERE title = '%s'", q)
++}
++

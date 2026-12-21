@@ -89,10 +89,17 @@ class Gate(_Strict):
     blocking_ids: list[str]
 
 
+class VerdictMetadata(_Strict):
+    fallback_used: bool = False
+    fallback_reason: str | None = None
+    llm_findings_budget: int = 0
+
+
 class AgentVerdict(_Strict):
     schema_version: Literal["1.0"] = "1.0"
     mode: Literal["offline", "agent"]
     model: str | None = None
     verdicts: list[Verdict]
     threat_model_delta: list[ThreatModelChange] = []
+    metadata: VerdictMetadata | None = None
     gate: Gate

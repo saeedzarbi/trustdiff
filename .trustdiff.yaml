@@ -8,7 +8,7 @@ sarif_inputs: []         # e.g. gosec.sarif, semgrep.sarif
 output:
   formats: [md, sarif]
 agent:
-  enabled: false
+  enabled: false          # or pass `trustdiff scan --agent`
   base_url: http://localhost:11434/v1
   model: qwen2.5-coder:7b
   max_calls_per_finding: 1

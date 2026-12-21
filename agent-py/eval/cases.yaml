@@ -1,4 +1,4 @@
-# Ground-truth labels for example diffs.
+# Ground-truth labels for example diffs (10 seeded cases).
 cases:
   - diff: examples/classifieds-service/diffs/01_idor_missing_authz.diff
     expected: [{ category: authz }]
@@ -6,3 +6,18 @@ cases:
     expected: [{ category: k8s_privilege }, { category: rbac }]
   - diff: examples/classifieds-service/diffs/03_benign_refactor.diff
     expected: []
+  - diff: examples/classifieds-service/diffs/04_py_missing_auth_dep.diff
+    agent: true
+    expected: [{ category: authz }]
+  - diff: examples/classifieds-service/diffs/05_go_sql_injection.diff
+    expected: [{ category: injection }]
+  - diff: examples/classifieds-service/diffs/06_go_ssrf.diff
+    expected: [{ category: ssrf }]
+  - diff: examples/classifieds-service/diffs/07_k8s_host_path.diff
+    expected: [{ category: k8s_privilege }]
+  - diff: examples/classifieds-service/diffs/08_benign_owner_rename.diff
+    expected: []
+  - diff: examples/classifieds-service/diffs/09_middleware_auth_benign.diff
+    expected: []
+  - diff: examples/classifieds-service/diffs/10_k8s_capabilities.diff
+    expected: [{ category: k8s_privilege }]

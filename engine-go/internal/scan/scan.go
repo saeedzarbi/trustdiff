@@ -1,8 +1,12 @@
 package scan
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
+	"path/filepath"
 
+	"github.com/saeedzarbi/trustdiff/engine-go/internal/agent"
 	"github.com/saeedzarbi/trustdiff/engine-go/internal/astgo"
 	"github.com/saeedzarbi/trustdiff/engine-go/internal/config"
 	"github.com/saeedzarbi/trustdiff/engine-go/internal/gate"
@@ -13,10 +17,15 @@ import (
 	"github.com/saeedzarbi/trustdiff/engine-go/internal/sarif"
 )
 
+// ErrPolicyExit indicates fail-closed policy errors (exit code 2).
+var ErrPolicyExit = fmt.Errorf("policy evaluation failed")
+
 type Options struct {
 	ToolVersion string
 	Offline     bool
 	Config      *config.Config
+	UseAgent    bool
+	DiffPath    string
 }
 
 type Result struct {
@@ -54,7 +63,9 @@ func Run(diffPath string, opt Options) (*Result, error) {
 			astgo.AnalyzeDiff(f, g)
 		case "kubernetes":
 			k8s.AnalyzeDiff(f, g)
-			_ = policy.Evaluate(f, g)
+			if err := policy.Evaluate(f, g); err != nil {
+				return nil, fmt.Errorf("%w: %v", ErrPolicyExit, err)
+			}
 		}
 	}
 
@@ -66,11 +77,9 @@ func Run(diffPath string, opt Options) (*Result, error) {
 			}
 			for _, r := range results {
 				line := 1
-				if len(r.Locations) > 0 {
-					line = r.Locations[0].PhysicalLocation.Region.StartLine
-				}
 				path := "unknown"
 				if len(r.Locations) > 0 {
+					line = r.Locations[0].PhysicalLocation.Region.StartLine
 					path = r.Locations[0].PhysicalLocation.ArtifactLocation.URI
 				}
 				g.AddFinding(graph.Finding{
@@ -90,6 +99,44 @@ func Run(diffPath string, opt Options) (*Result, error) {
 	if opt.Config != nil {
 		threshold = opt.Config.SeverityThreshold
 	}
+
+	if opt.UseAgent {
+		return runWithAgent(g, opt, threshold, diffPath)
+	}
+
 	gr := gate.OfflineReview(g, threshold)
+	return &Result{Graph: g, Gate: gr}, nil
+}
+
+func runWithAgent(g *graph.Graph, opt Options, threshold, diffPath string) (*Result, error) {
+	raw, err := json.Marshal(g)
+	if err != nil {
+		return nil, err
+	}
+	work := filepath.Join(os.TempDir(), "trustdiff-agent")
+	agentOpt := agent.Options{
+		Offline:  opt.Offline,
+		DiffPath: diffPath,
+	}
+	if opt.Config != nil {
+		agentOpt.Model = opt.Config.Agent.Model
+		agentOpt.BaseURL = opt.Config.Agent.BaseURL
+		agentOpt.TimeoutSeconds = opt.Config.Agent.TimeoutSeconds
+	}
+	merged, verdictPath, err := agent.Run(raw, work, agentOpt)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(merged, g); err != nil {
+		return nil, err
+	}
+	av, err := agent.LoadVerdict(verdictPath)
+	if err != nil {
+		return nil, err
+	}
+	gr := gate.FromAgentVerdict(av)
+	if gr.Threshold == "" {
+		gr.Threshold = threshold
+	}
 	return &Result{Graph: g, Gate: gr}, nil
 }

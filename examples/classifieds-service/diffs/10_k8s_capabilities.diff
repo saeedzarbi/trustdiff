@@ -1,0 +1,12 @@
+diff --git a/deploy/deployment.yaml b/deploy/deployment.yaml
+index 3a2b1c0..cap5cap5 100644
+--- a/deploy/deployment.yaml
++++ b/deploy/deployment.yaml
+@@ -9,5 +9,7 @@ spec:
+         - name: api
+           image: classifieds/api:latest
+           securityContext:
++            capabilities:
++              add: ["NET_ADMIN"]
+             runAsNonRoot: true
+             allowPrivilegeEscalation: false

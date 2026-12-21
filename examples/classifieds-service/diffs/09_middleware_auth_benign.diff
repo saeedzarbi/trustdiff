@@ -1,0 +1,17 @@
+diff --git a/go-api/handlers/routes.go b/go-api/handlers/routes.go
+index aaa1111..bbb2222 100644
+--- a/go-api/handlers/routes.go
++++ b/go-api/handlers/routes.go
+@@ -0,0 +1,14 @@
++package handlers
++
++import "net/http"
++
++func Mount(mux *http.ServeMux, auth *AuthMiddleware) {
++	mux.Handle("/listing/update", auth.RequireOwner(http.HandlerFunc(UpdateListing)))
++}
++
++func UpdateListing(w http.ResponseWriter, r *http.Request) {
++	w.WriteHeader(http.StatusOK)
++}
++

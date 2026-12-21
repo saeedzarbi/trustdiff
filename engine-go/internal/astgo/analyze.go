@@ -1,7 +1,6 @@
 package astgo
 
 import (
-	"go/ast"
 	"go/parser"
 	"go/token"
 	"strings"
@@ -13,116 +12,98 @@ import (
 // AnalyzeDiff inspects Go file hunks for security-relevant changes.
 func AnalyzeDiff(f gitdiff.FileDiff, g *graph.Graph) {
 	path := f.NewPath
-	for _, rm := range f.Removes {
-		if isOwnershipCheck(rm.Content) {
-			g.AddFinding(graph.Finding{
-				RuleID:      "go.authz.missing-ownership-check",
-				Category:    "authz",
-				Severity:    graph.Severity("high"),
-				Confidence:  0.9,
-				Title:       "Authorization or ownership check removed",
-				Description: "A check that compared resource ownership to the authenticated user was removed from a write path.",
-				Location: graph.Location{
-					Path:      path,
-					StartLine: rm.Line,
-					Snippet:   strings.TrimSpace(rm.Content),
-				},
-				Source:        "astgo",
-				CWE:           "CWE-639",
-				TrustBoundary: "Internet -> go-api",
-				Evidence:      []string{rm.Content},
-			})
-		}
-	}
+	before := joinLines(f.Removes)
+	after := joinLines(f.Adds)
+	combined := before + "\n" + after
 
-	addedSource := joinAdded(f)
-	if strings.TrimSpace(addedSource) == "" {
+	if usesMiddlewareAuthz(combined) && strings.TrimSpace(before) != "" {
+		// Middleware-delegated routes should not require duplicated inline checks.
+		analyzeAddedAST(path, after, g)
 		return
 	}
+
 	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, path, addedSource, parser.ParseComments)
-	if err != nil {
-		// Line-oriented fallback for partial hunks.
-		analyzeLines(f, g)
-		return
+	beforeFile, _ := parser.ParseFile(fset, path, wrapGoFragment(before), parser.ParseComments)
+	afterFile, _ := parser.ParseFile(fset, path, wrapGoFragment(after), parser.ParseComments)
+
+	if beforeFile != nil && afterFile != nil {
+		beforeGuards := collectAuthzGuards(fset, beforeFile)
+		afterGuards := collectAuthzGuards(fset, afterFile)
+		for handler, guards := range beforeGuards {
+			remaining := afterGuards[handler]
+			for _, bg := range guards {
+				if !guardStillPresent(bg, remaining) {
+					g.AddFinding(graph.Finding{
+						RuleID:      "go.authz.missing-ownership-check",
+						Category:    "authz",
+						Severity:    graph.Severity("high"),
+						Confidence:  0.9,
+						Title:       "Authorization or ownership check removed",
+						Description: "An actor/resource comparison with early deny was removed from an HTTP handler.",
+						Location: graph.Location{
+							Path:      path,
+							StartLine: bg.line,
+							Snippet:   bg.snippet,
+						},
+						Source:        "astgo",
+						CWE:           "CWE-639",
+						TrustBoundary: "Internet -> go-api",
+						Evidence:      []string{bg.snippet},
+					})
+				}
+			}
+		}
 	}
-	ast.Inspect(file, func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
-		if !ok {
-			return true
-		}
-		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
-			return true
-		}
-		if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "exec" && sel.Sel.Name == "Command" {
-			line := fset.Position(call.Pos()).Line
-			g.AddFinding(graph.Finding{
-				RuleID:     "go.command_exec",
-				Category:   "command_exec",
-				Severity:   graph.Severity("high"),
-				Confidence: 0.75,
-				Title:      "exec.Command in changed Go code",
-				Location:   graph.Location{Path: path, StartLine: line},
-				Source:     "astgo",
-				CWE:        "CWE-78",
-			})
-		}
-		return true
-	})
-	analyzeLines(f, g)
+
+	analyzeAddedAST(path, after, g)
 }
 
-func joinAdded(f gitdiff.FileDiff) string {
-	var b strings.Builder
-	for _, a := range f.Adds {
-		b.WriteString(a.Content)
-		b.WriteByte('\n')
-	}
-	return b.String()
-}
-
-func analyzeLines(f gitdiff.FileDiff, g *graph.Graph) {
-	path := f.NewPath
-	for _, a := range f.Adds {
-		line := a.Content
-		lower := strings.ToLower(line)
-		if strings.Contains(line, "fmt.Sprintf") && (strings.Contains(lower, "select") || strings.Contains(lower, "where")) {
-			g.AddFinding(graph.Finding{
-				RuleID:     "go.injection.sql-concat",
-				Category:   "injection",
-				Severity:   graph.Severity("high"),
-				Confidence: 0.85,
-				Title:      "Possible SQL built with string formatting",
-				Location:   graph.Location{Path: path, StartLine: a.Line, Snippet: strings.TrimSpace(line)},
-				Source:     "astgo",
-				CWE:        "CWE-89",
-			})
-		}
-		if strings.Contains(line, "http.Get(") || strings.Contains(line, "http.DefaultClient.Do") {
-			g.AddFinding(graph.Finding{
-				RuleID:     "go.ssrf.http-client",
-				Category:   "ssrf",
-				Severity:   graph.Severity("medium"),
-				Confidence: 0.7,
-				Title:      "Outbound HTTP client call in changed code",
-				Location:   graph.Location{Path: path, StartLine: a.Line, Snippet: strings.TrimSpace(line)},
-				Source:     "astgo",
-				CWE:        "CWE-918",
-			})
-		}
-	}
-}
-
-func isOwnershipCheck(line string) bool {
-	l := strings.TrimSpace(line)
-	if l == "" {
-		return false
-	}
-	if strings.Contains(l, "OwnerID") || strings.Contains(l, "owner_id") || strings.Contains(l, "userID") {
-		if strings.Contains(l, "!=") || strings.Contains(l, "Forbidden") || strings.Contains(l, "forbidden") {
+func guardStillPresent(bg authzGuard, remaining []authzGuard) bool {
+	for _, ag := range remaining {
+		if ag.fprint == bg.fprint {
 			return true
 		}
 	}
 	return false
+}
+
+func analyzeAddedAST(path, after string, g *graph.Graph) {
+	if strings.TrimSpace(after) == "" {
+		return
+	}
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, path, wrapGoFragment(after), parser.ParseComments)
+	if err != nil {
+		return
+	}
+	inspectSecurityCalls(fset, file, path, func(ruleID, category, title string, line int, snippet string) {
+		g.AddFinding(graph.Finding{
+			RuleID:     ruleID,
+			Category:   category,
+			Severity:   graph.Severity("high"),
+			Confidence: 0.85,
+			Title:      title,
+			Location:   graph.Location{Path: path, StartLine: line, Snippet: snippet},
+			Source:     "astgo",
+		})
+	})
+}
+
+func wrapGoFragment(src string) string {
+	if strings.Contains(src, "package ") {
+		return src
+	}
+	if strings.TrimSpace(src) == "" {
+		return "package trustdiff\n"
+	}
+	return "package trustdiff\nimport \"net/http\"\nfunc __td_handler__(w http.ResponseWriter, r *http.Request) {\n" + src + "\n}\n"
+}
+
+func joinLines(changes []gitdiff.LineChange) string {
+	var b strings.Builder
+	for _, c := range changes {
+		b.WriteString(c.Content)
+		b.WriteByte('\n')
+	}
+	return b.String()
 }

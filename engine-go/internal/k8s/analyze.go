@@ -160,6 +160,28 @@ func lineAnalyze(f gitdiff.FileDiff, g *graph.Graph) {
 				Source:     "k8s",
 			})
 		}
+		if strings.Contains(t, "hostPath:") {
+			g.AddFinding(graph.Finding{
+				RuleID:     "k8s.host-path",
+				Category:   "k8s_privilege",
+				Severity:   graph.Severity("high"),
+				Confidence: 0.9,
+				Title:      "hostPath volume mount detected",
+				Location:   graph.Location{Path: path, StartLine: a.Line, Snippet: t},
+				Source:     "k8s",
+			})
+		}
+		if strings.Contains(t, "NET_ADMIN") || strings.Contains(t, "SYS_ADMIN") || strings.Contains(t, `"ALL"`) {
+			g.AddFinding(graph.Finding{
+				RuleID:     "k8s.dangerous-capability",
+				Category:   "k8s_privilege",
+				Severity:   graph.Severity("high"),
+				Confidence: 0.92,
+				Title:      "Dangerous Linux capability added",
+				Location:   graph.Location{Path: path, StartLine: a.Line, Snippet: t},
+				Source:     "k8s",
+			})
+		}
 		if strings.Contains(t, `"*"`) || strings.Contains(t, `'*'`) {
 			g.AddFinding(graph.Finding{
 				RuleID:     "k8s.rbac-wildcard-verbs",

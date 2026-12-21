@@ -37,6 +37,22 @@
         "$ref": "#/$defs/tm_change"
       }
     },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fallback_used": {
+          "type": "boolean"
+        },
+        "fallback_reason": {
+          "type": "string"
+        },
+        "llm_findings_budget": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "gate": {
       "type": "object",
       "required": [

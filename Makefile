@@ -10,17 +10,18 @@ lint-go: ## Format Go sources
 	cd engine-go && gofmt -w .
 
 test-go: build-go ## Run Go tests
-	cd engine-go && go test ./...
+	cd engine-go && go vet ./... && go test -v ./...
 
 test-py: ## Run Python tests
-	cd agent-py && pip install -e ".[dev]" -q && python -m pytest -q
+	cd agent-py && pip install -e ".[dev]" -q && python -m pytest -v
 
 test: test-go test-py ## Run all tests
 
-demo: build-go ## Offline scan of example diffs
+demo: build-go ## Offline demo scans (deterministic + agent pipeline)
 	./bin/trustdiff scan --diff examples/classifieds-service/diffs/01_idor_missing_authz.diff --format md --offline || true
 	./bin/trustdiff scan --diff examples/classifieds-service/diffs/02_k8s_privileged_rbac.diff --format md --offline || true
-	./bin/trustdiff scan --diff examples/classifieds-service/diffs/03_benign_refactor.diff --format md --offline
+	./bin/trustdiff scan --diff examples/classifieds-service/diffs/03_benign_refactor.diff --format md --offline || true
+	./bin/trustdiff scan --diff examples/classifieds-service/diffs/04_py_missing_auth_dep.diff --format md --offline --agent || true
 
 clean: ## Remove build artifacts
 	rm -rf bin agent-py/.pytest_cache agent-py/src/trustdiff_agent.egg-info

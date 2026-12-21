@@ -21,6 +21,25 @@ type Result struct {
 	Failed      bool     `json:"failed"`
 	BlockingIDs []string `json:"blocking_ids"`
 	Verdicts    []Verdict
+	AgentMode   bool `json:"-"`
+}
+
+// AgentVerdict is a minimal view of Python agent output used by the Go reporter.
+type AgentVerdict struct {
+	Threshold   string
+	Failed      bool
+	BlockingIDs []string
+	Verdicts    []Verdict
+}
+
+func FromAgentVerdict(av AgentVerdict) Result {
+	return Result{
+		Threshold:   av.Threshold,
+		Failed:      av.Failed,
+		BlockingIDs: av.BlockingIDs,
+		Verdicts:    av.Verdicts,
+		AgentMode:   true,
+	}
 }
 
 // OfflineReview mirrors the Python offline reviewer for CI when agent is disabled.

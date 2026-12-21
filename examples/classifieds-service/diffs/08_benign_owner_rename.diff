@@ -1,0 +1,14 @@
+diff --git a/go-api/handlers/listing.go b/go-api/handlers/listing.go
+index 9f1c2a1..deadbeef 100644
+--- a/go-api/handlers/listing.go
++++ b/go-api/handlers/listing.go
+@@ -19,8 +19,8 @@ func UpdateListing(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 	listing := Listing{ID: req.ID, OwnerID: "other-user", Title: "seed"}
+-	if listing.OwnerID != userID {
++	if listing.ownerID != userID {
+ 		http.Error(w, "forbidden", http.StatusForbidden)
+ 		return
+ 	}
+ 	listing.Title = req.Title

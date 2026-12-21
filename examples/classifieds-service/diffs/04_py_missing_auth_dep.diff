@@ -1,0 +1,16 @@
+diff --git a/py-moderation/app.py b/py-moderation/app.py
+index 1111111..2222222 100644
+--- a/py-moderation/app.py
++++ b/py-moderation/app.py
+@@ -8,6 +8,10 @@ def current_user():
+     return {"id": "mod-1"}
+ 
+ 
+ @router.post("/moderate")
+ def moderate(item_id: str, user=Depends(current_user)):
+     return {"item_id": item_id, "status": "queued"}
++
++
++@router.post("/override")
++def override_status(item_id: str):
++    return {"item_id": item_id, "status": "approved"}

@@ -1,0 +1,13 @@
+diff --git a/go-api/handlers/preview.go b/go-api/handlers/preview.go
+index abcdef0..1234567 100644
+--- a/go-api/handlers/preview.go
++++ b/go-api/handlers/preview.go
+@@ -0,0 +1,9 @@
++package handlers
++
++import "net/http"
++
++func FetchPreview(url string) (*http.Response, error) {
++	return http.Get(url)
++}
++

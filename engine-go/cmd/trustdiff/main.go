@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -36,6 +37,7 @@ func runScan(args []string) int {
 	cfgPath := fs.String("config", ".trustdiff.yaml", "config file")
 	format := fs.String("format", "md", "output format: md|json|sarif")
 	offline := fs.Bool("offline", true, "run without network access")
+	useAgent := fs.Bool("agent", false, "run Python enrichment and triage pipeline")
 	_ = fs.Parse(args)
 	if *diff == "" {
 		fmt.Fprintln(os.Stderr, "scan: --diff is required")
@@ -53,11 +55,23 @@ func runScan(args []string) int {
 			fmt.Fprintln(os.Stderr, "config:", err)
 			return 2
 		}
+		if cfg.Agent.Enabled {
+			*useAgent = true
+		}
 	}
 
-	res, err := scan.Run(*diff, scan.Options{ToolVersion: version, Offline: *offline, Config: cfg})
+	res, err := scan.Run(*diff, scan.Options{
+		ToolVersion: version,
+		Offline:     *offline,
+		Config:      cfg,
+		UseAgent:    *useAgent,
+		DiffPath:    *diff,
+	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "scan:", err)
+		if errors.Is(err, scan.ErrPolicyExit) {
+			return 2
+		}
 		return 2
 	}
 
@@ -86,5 +100,5 @@ func runScan(args []string) int {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: trustdiff [--version] scan --diff <file> [--config .trustdiff.yaml] [--format md|json|sarif] [--offline]")
+	fmt.Fprintln(os.Stderr, "usage: trustdiff [--version] scan --diff <file> [--config .trustdiff.yaml] [--format md|json|sarif] [--offline] [--agent]")
 }

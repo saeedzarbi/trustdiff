@@ -1,0 +1,14 @@
+diff --git a/deploy/deployment.yaml b/deploy/deployment.yaml
+index 3a2b1c0..9d8e7f6 100644
+--- a/deploy/deployment.yaml
++++ b/deploy/deployment.yaml
+@@ -6,6 +6,10 @@ spec:
+   template:
+     spec:
++      volumes:
++        - name: host-data
++          hostPath:
++            path: /var/lib/data
+       containers:
+         - name: api
+           image: classifieds/api:latest
