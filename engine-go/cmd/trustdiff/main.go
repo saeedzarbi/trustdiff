@@ -36,8 +36,7 @@ func scan(args []string) int {
 		fmt.Fprintln(os.Stderr, "scan: --diff is required")
 		return 2
 	}
-	fmt.Fprintf(os.Stderr, "scan not implemented yet (diff=%s config=%s format=%s offline=%t)
-", *diff, *cfg, *format, *offline)
+	fmt.Fprintf(os.Stderr, "scan not implemented yet (diff=%s config=%s format=%s offline=%t)\n", *diff, *cfg, *format, *offline)
 	return 0
 }
 
