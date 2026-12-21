@@ -77,7 +77,7 @@ func runScan(args []string) int {
 
 	switch *format {
 	case "md":
-		fmt.Print(reporter.Markdown(res.Graph, res.Gate))
+		fmt.Print(reporter.Markdown(res.Graph, res.Gate, res.Notes))
 	case "json":
 		data, err := reporter.JSONGraph(res.Graph)
 		if err != nil {

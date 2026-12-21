@@ -10,9 +10,14 @@ import (
 	"github.com/saeedzarbi/trustdiff/engine-go/internal/sarif"
 )
 
-func Markdown(g *graph.Graph, gr gate.Result) string {
+func Markdown(g *graph.Graph, gr gate.Result, notes []string) string {
 	var b strings.Builder
 	b.WriteString("## trustdiff security summary\n\n")
+	for _, n := range notes {
+		b.WriteString("> **Note:** ")
+		b.WriteString(n)
+		b.WriteString("\n\n")
+	}
 	if gr.Failed {
 		b.WriteString(fmt.Sprintf("**Gate failed** at threshold `%s`. Blocking findings: %d\n\n", gr.Threshold, len(gr.BlockingIDs)))
 	} else {

@@ -18,7 +18,7 @@ func AnalyzeDiff(f gitdiff.FileDiff, g *graph.Graph) {
 
 	if usesMiddlewareAuthz(combined) && strings.TrimSpace(before) != "" {
 		// Middleware-delegated routes should not require duplicated inline checks.
-		analyzeAddedAST(path, after, g)
+		analyzeAddedAST(f, g)
 		return
 	}
 
@@ -33,6 +33,7 @@ func AnalyzeDiff(f gitdiff.FileDiff, g *graph.Graph) {
 			remaining := afterGuards[handler]
 			for _, bg := range guards {
 				if !guardStillPresent(bg, remaining) {
+					fileLine := fileLineForFragment(bg.line, wrapPrefixLines(before), f.Removes)
 					g.AddFinding(graph.Finding{
 						RuleID:      "go.authz.missing-ownership-check",
 						Category:    "authz",
@@ -42,7 +43,7 @@ func AnalyzeDiff(f gitdiff.FileDiff, g *graph.Graph) {
 						Description: "An actor/resource comparison with early deny was removed from an HTTP handler.",
 						Location: graph.Location{
 							Path:      path,
-							StartLine: bg.line,
+							StartLine: fileLine,
 							Snippet:   bg.snippet,
 						},
 						Source:        "astgo",
@@ -55,7 +56,7 @@ func AnalyzeDiff(f gitdiff.FileDiff, g *graph.Graph) {
 		}
 	}
 
-	analyzeAddedAST(path, after, g)
+	analyzeAddedAST(f, g)
 }
 
 func guardStillPresent(bg authzGuard, remaining []authzGuard) bool {
@@ -67,10 +68,13 @@ func guardStillPresent(bg authzGuard, remaining []authzGuard) bool {
 	return false
 }
 
-func analyzeAddedAST(path, after string, g *graph.Graph) {
+func analyzeAddedAST(f gitdiff.FileDiff, g *graph.Graph) {
+	after := joinLines(f.Adds)
+	path := f.NewPath
 	if strings.TrimSpace(after) == "" {
 		return
 	}
+	offset := wrapPrefixLines(after)
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, path, wrapGoFragment(after), parser.ParseComments)
 	if err != nil {
@@ -83,8 +87,12 @@ func analyzeAddedAST(path, after string, g *graph.Graph) {
 			Severity:   graph.Severity("high"),
 			Confidence: 0.85,
 			Title:      title,
-			Location:   graph.Location{Path: path, StartLine: line, Snippet: snippet},
-			Source:     "astgo",
+			Location: graph.Location{
+				Path:      path,
+				StartLine: fileLineForFragment(line, offset, f.Adds),
+				Snippet:   snippet,
+			},
+			Source: "astgo",
 		})
 	})
 }

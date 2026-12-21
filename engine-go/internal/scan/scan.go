@@ -31,6 +31,7 @@ type Options struct {
 type Result struct {
 	Graph *graph.Graph
 	Gate  gate.Result
+	Notes []string
 }
 
 func Run(diffPath string, opt Options) (*Result, error) {
@@ -100,12 +101,33 @@ func Run(diffPath string, opt Options) (*Result, error) {
 		threshold = opt.Config.SeverityThreshold
 	}
 
+	notes := pythonSkippedNote(files, opt.UseAgent)
+
 	if opt.UseAgent {
-		return runWithAgent(g, opt, threshold, diffPath)
+		res, err := runWithAgent(g, opt, threshold, diffPath)
+		if err != nil {
+			return nil, err
+		}
+		res.Notes = notes
+		return res, nil
 	}
 
 	gr := gate.OfflineReview(g, threshold)
-	return &Result{Graph: g, Gate: gr}, nil
+	return &Result{Graph: g, Gate: gr, Notes: notes}, nil
+}
+
+func pythonSkippedNote(files []gitdiff.FileDiff, useAgent bool) []string {
+	if useAgent {
+		return nil
+	}
+	for _, f := range files {
+		if gitdiff.DetectLanguage(f.NewPath) == "python" {
+			return []string{
+				"Python files in this diff were not analyzed. Re-run with --agent to enable ast_py enrichment and triage.",
+			}
+		}
+	}
+	return nil
 }
 
 func runWithAgent(g *graph.Graph, opt Options, threshold, diffPath string) (*Result, error) {
@@ -138,5 +160,5 @@ func runWithAgent(g *graph.Graph, opt Options, threshold, diffPath string) (*Res
 	if gr.Threshold == "" {
 		gr.Threshold = threshold
 	}
-	return &Result{Graph: g, Gate: gr}, nil
+	return &Result{Graph: g, Gate: gr, Notes: nil}, nil
 }

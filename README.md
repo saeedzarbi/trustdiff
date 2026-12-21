@@ -15,7 +15,7 @@ Security checks in CI tend to fail in one of two ways: they are too noisy, so en
 
 | Severity | Rule | Location | Title |
 |----------|------|----------|-------|
-| high | `go.authz.missing-ownership-check` | `go-api/handlers/listing.go:4` | Authorization or ownership check removed (blocking) |
+| high | `go.authz.missing-ownership-check` | `go-api/handlers/listing.go:22` | Authorization or ownership check removed (blocking) |
 ```
 
 ## How trustdiff differs
@@ -49,11 +49,11 @@ The two components communicate only through the JSON Schemas in `contracts/`.
 
 ## Seeded benchmark (`agent-py/eval/cases.yaml`)
 
-10 seeded diffs (Go, Python, Kubernetes, benign refactors). Latest harness run on this repository:
+10 seeded diffs (Go, Python, Kubernetes, benign refactors). Latest harness summary: **10 cases, 7 TP / 3 TN, 0 FP**.
 
-| Cases | Precision | Recall | False positives (benign cases) |
-|------:|----------:|-------:|-------------------------------:|
-| 10 | 1.000 | 1.000 | 0 |
+| Cases | TP | TN | FP | Precision | Recall |
+|------:|---:|---:|---:|----------:|-------:|
+| 10 | 7 | 3 | 0 | 1.000 | 1.000 |
 
 Run locally: `cd agent-py && pytest tests/test_eval.py -v` (builds or uses `bin/trustdiff` automatically).
 
