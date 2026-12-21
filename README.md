@@ -1,5 +1,12 @@
 # trustdiff
 
+[![CI](https://github.com/saeedzarbi/trustdiff/actions/workflows/ci.yml/badge.svg)](https://github.com/saeedzarbi/trustdiff/actions/workflows/ci.yml)
+[![Go 1.23+](https://img.shields.io/badge/go-1.23%2B-00ADD8?logo=go&logoColor=white)](engine-go/go.mod)
+[![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white)](agent-py/pyproject.toml)
+[![OPA / Rego](https://img.shields.io/badge/policy-OPA%20%2F%20Rego-7D9199)](engine-go/internal/policy/rules)
+[![Offline-First](https://img.shields.io/badge/mode-offline--first-2EA44F)](.trustdiff.yaml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Offline-first deterministic + bounded-agent security gate and living threat-model CLI for Go, Python, and Kubernetes pull/merge requests.
 
 ## Problem
