@@ -1,0 +1,40 @@
+name: Rule request
+description: Propose a new Go, Python, or Kubernetes security rule.
+labels: ["enhancement", "security"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Go
+        - Python (FastAPI / Django)
+        - Kubernetes (OPA/Rego)
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: Security risk
+      description: What weakness does this detect? Reference CWE or relevant guidance if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: positive
+    attributes:
+      label: True-positive diff example
+      render: diff
+    validations:
+      required: true
+  - type: textarea
+    id: negative
+    attributes:
+      label: True-negative diff example
+      description: A realistic change that must NOT trigger the rule.
+      render: diff
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Detection approach and false-positive considerations
