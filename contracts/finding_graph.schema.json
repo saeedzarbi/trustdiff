@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/saeedzarbi/trustdiff/contracts/finding_graph.schema.json",
+  "title": "FindingGraph",
+  "description": "Deterministic engine output handed to the Python agent.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "scan",
+    "files",
+    "findings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "scan": {
+      "type": "object",
+      "required": [
+        "tool_version",
+        "generated_at",
+        "offline"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tool_version": {
+          "type": "string"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "base_ref": {
+          "type": "string"
+        },
+        "head_ref": {
+          "type": "string"
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/changed_file"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    }
+  },
+  "$defs": {
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "path",
+        "start_line"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "start_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "snippet": {
+          "type": "string"
+        }
+      }
+    },
+    "changed_file": {
+      "type": "object",
+      "required": [
+        "path",
+        "language",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "go",
+            "python",
+            "kubernetes",
+            "other"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "added",
+            "modified",
+            "deleted",
+            "renamed"
+          ]
+        },
+        "added_lines": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "removed_lines": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "rule_id",
+        "category",
+        "severity",
+        "confidence",
+        "title",
+        "location",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "authz",
+            "injection",
+            "ssrf",
+            "command_exec",
+            "k8s_privilege",
+            "rbac",
+            "secrets",
+            "other"
+          ]
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "astgo",
+            "k8s",
+            "policy",
+            "sarif",
+            "ast_py"
+          ]
+        },
+        "cwe": {
+          "type": "string",
+          "pattern": "^CWE-[0-9]+$"
+        },
+        "trust_boundary": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "same_symbol",
+            "data_flow",
+            "crosses_boundary",
+            "duplicate_of"
+          ]
+        }
+      }
+    }
+  }
+}

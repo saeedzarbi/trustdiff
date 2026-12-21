@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/saeedzarbi/trustdiff/contracts/agent_verdict.schema.json",
+  "title": "AgentVerdict",
+  "description": "Python agent verdicts consumed by the reporter and CI gate.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mode",
+    "verdicts",
+    "gate"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "offline",
+        "agent"
+      ]
+    },
+    "model": {
+      "type": "string"
+    },
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/verdict"
+      }
+    },
+    "threat_model_delta": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tm_change"
+      }
+    },
+    "gate": {
+      "type": "object",
+      "required": [
+        "threshold",
+        "failed",
+        "blocking_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "threshold": {
+          "type": "string",
+          "enum": [
+            "info",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "failed": {
+          "type": "boolean"
+        },
+        "blocking_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "verdict": {
+      "type": "object",
+      "required": [
+        "finding_id",
+        "decision",
+        "final_severity",
+        "rationale"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "finding_id": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "true_positive",
+            "false_positive",
+            "needs_review"
+          ]
+        },
+        "final_severity": {
+          "type": "string",
+          "enum": [
+            "info",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "remediation": {
+          "type": "string"
+        },
+        "injection_flagged": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "tm_change": {
+      "type": "object",
+      "required": [
+        "boundary",
+        "change",
+        "finding_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "boundary": {
+          "type": "string"
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "added",
+            "weakened",
+            "strengthened",
+            "removed"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "finding_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

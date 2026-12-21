@@ -1,0 +1,15 @@
+stages: [security]
+
+trustdiff:
+  stage: security
+  image: golang:1.23
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - git fetch origin $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+    - git diff origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME...HEAD > mr.diff
+    - cd engine-go && go build -o ../bin/trustdiff ./cmd/trustdiff && cd ..
+    - ./bin/trustdiff scan --diff mr.diff --config .trustdiff.yaml --format sarif --offline > trustdiff.sarif
+  artifacts:
+    when: always
+    paths: [trustdiff.sarif]

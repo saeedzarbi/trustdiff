@@ -1,0 +1,8 @@
+# Ground-truth labels for example diffs.
+cases:
+  - diff: examples/classifieds-service/diffs/01_idor_missing_authz.diff
+    expected: [{ category: authz }]
+  - diff: examples/classifieds-service/diffs/02_k8s_privileged_rbac.diff
+    expected: [{ category: k8s_privilege }, { category: rbac }]
+  - diff: examples/classifieds-service/diffs/03_benign_refactor.diff
+    expected: []
