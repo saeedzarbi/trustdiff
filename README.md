@@ -36,19 +36,21 @@ examples/      Example service with seeded diffs
 ## Quickstart
 
 ```sh
-make build-go
-make test
-./bin/trustdiff --version
+make test          # Go + Python unit tests and eval harness
+make demo          # offline scan of the three example diffs
+./bin/trustdiff scan --diff examples/classifieds-service/diffs/01_idor_missing_authz.diff --format md --offline
+trustdiff-agent analyze --input graph.json --out verdicts.json --offline
 ```
+
+`make test` builds `bin/trustdiff` first. The eval harness checks that seeded example diffs match expected finding categories.
 
 ## Roadmap
 
-1. Unified diff parser and FindingGraph builder
-2. Go and Kubernetes analyzers, starter Rego policies
-3. Python AST analyzer, guard, offline reviewer
-4. Markdown/SARIF reporting and CI severity gate
-5. Evaluation harness (precision, recall, false-positive rate)
-6. Optional local LLM triage
+1. Deeper data-flow and symbol-aware diff analysis
+2. SARIF correlation and deduplication across gosec and Semgrep
+3. Bounded agent triage against local OpenAI-compatible endpoints
+4. Git provider integrations (GitHub, GitLab) for MR comments
+5. Expanded Rego policy packs and custom rule authoring
 
 ## License
 

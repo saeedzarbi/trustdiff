@@ -1,0 +1,21 @@
+diff --git a/deploy/deployment.yaml b/deploy/deployment.yaml
+index 3a2b1c0..9d8e7f6 100644
+--- a/deploy/deployment.yaml
++++ b/deploy/deployment.yaml
+@@ -9,5 +9,6 @@ spec:
+         - name: api
+           image: classifieds/api:latest
+           securityContext:
++            privileged: true
+             runAsNonRoot: true
+             allowPrivilegeEscalation: false
+diff --git a/deploy/rbac.yaml b/deploy/rbac.yaml
+index 111aaaa..222bbbb 100644
+--- a/deploy/rbac.yaml
++++ b/deploy/rbac.yaml
+@@ -5,4 +5,4 @@ metadata:
+ rules:
+   - apiGroups: [""]
+     resources: ["pods"]
+-    verbs: ["get", "list"]
++    verbs: ["*"]

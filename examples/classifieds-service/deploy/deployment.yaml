@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: classifieds-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          image: classifieds/api:latest
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false

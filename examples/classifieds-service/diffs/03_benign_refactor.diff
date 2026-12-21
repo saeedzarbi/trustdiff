@@ -1,0 +1,28 @@
+diff --git a/go-api/handlers/listing.go b/go-api/handlers/listing.go
+index 9f1c2a1..c0ffee1 100644
+--- a/go-api/handlers/listing.go
++++ b/go-api/handlers/listing.go
+@@ -1,6 +1,11 @@
+ package handlers
+ 
+ import (
+ 	"encoding/json"
+ 	"net/http"
+ )
++
++func decodeListing(r *http.Request) (Listing, error) {
++	var req Listing
++	err := json.NewDecoder(r.Body).Decode(&req)
++	return req, err
++}
+ 
+@@ -12,9 +17,8 @@ type Listing struct {
+ func UpdateListing(w http.ResponseWriter, r *http.Request) {
+ 	userID := r.Context().Value("user_id").(string)
+-	var req Listing
+-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
++	req, err := decodeListing(r)
++	if err != nil {
+ 		http.Error(w, "bad request", http.StatusBadRequest)
+ 		return
+ 	}

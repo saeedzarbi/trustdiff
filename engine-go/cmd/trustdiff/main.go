@@ -5,6 +5,11 @@ import (
 	"flag"
 	"fmt"
 	"os"
+
+	"github.com/saeedzarbi/trustdiff/engine-go/internal/config"
+	"github.com/saeedzarbi/trustdiff/engine-go/internal/gate"
+	"github.com/saeedzarbi/trustdiff/engine-go/internal/reporter"
+	"github.com/saeedzarbi/trustdiff/engine-go/internal/scan"
 )
 
 var version = "0.0.1-dev"
@@ -18,17 +23,17 @@ func main() {
 	case "--version", "version":
 		fmt.Println("trustdiff", version)
 	case "scan":
-		os.Exit(scan(os.Args[2:]))
+		os.Exit(runScan(os.Args[2:]))
 	default:
 		usage()
 		os.Exit(2)
 	}
 }
 
-func scan(args []string) int {
+func runScan(args []string) int {
 	fs := flag.NewFlagSet("scan", flag.ExitOnError)
 	diff := fs.String("diff", "", "path to unified diff")
-	cfg := fs.String("config", ".trustdiff.yaml", "config file")
+	cfgPath := fs.String("config", ".trustdiff.yaml", "config file")
 	format := fs.String("format", "md", "output format: md|json|sarif")
 	offline := fs.Bool("offline", true, "run without network access")
 	_ = fs.Parse(args)
@@ -36,8 +41,48 @@ func scan(args []string) int {
 		fmt.Fprintln(os.Stderr, "scan: --diff is required")
 		return 2
 	}
-	fmt.Fprintf(os.Stderr, "scan not implemented yet (diff=%s config=%s format=%s offline=%t)\n", *diff, *cfg, *format, *offline)
-	return 0
+
+	var cfg *config.Config
+	if _, err := os.Stat(*cfgPath); err == nil {
+		cfg, err = config.Load(*cfgPath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "config:", err)
+			return 2
+		}
+		if err := cfg.Validate(); err != nil {
+			fmt.Fprintln(os.Stderr, "config:", err)
+			return 2
+		}
+	}
+
+	res, err := scan.Run(*diff, scan.Options{ToolVersion: version, Offline: *offline, Config: cfg})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "scan:", err)
+		return 2
+	}
+
+	switch *format {
+	case "md":
+		fmt.Print(reporter.Markdown(res.Graph, res.Gate))
+	case "json":
+		data, err := reporter.JSONGraph(res.Graph)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		fmt.Println(string(data))
+	case "sarif":
+		data, err := reporter.SARIF(res.Graph, version)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		fmt.Println(string(data))
+	default:
+		fmt.Fprintf(os.Stderr, "unknown format %q\n", *format)
+		return 2
+	}
+	return gate.ExitCode(res.Gate)
 }
 
 func usage() {
